@@ -4,7 +4,7 @@ import json
 import shutil
 from typing import Dict, List, Tuple
 
-# --- Resolve base_dir first (works for PyInstaller & script) -----------------
+
 if getattr(sys, 'frozen', False):  # PyInstaller exe
     base_dir = os.path.dirname(sys.executable)
 else:
@@ -12,13 +12,13 @@ else:
 
 os.chdir(base_dir)
 
-# --- Paths -------------------------------------------------------------------
+# Paths 
 STATE_PATH   = os.path.join(base_dir, "mod_state.json")
 MODS_ROOT    = os.path.join(base_dir, "0 - Mod Folders")
 BACKUPS_ROOT = os.path.join(base_dir, "1 - Original Files")
-GAME_ROOT    = base_dir  # as requested
+GAME_ROOT    = base_dir 
 
-# --- Helpers -----------------------------------------------------------------
+# Helpers 
 def create_folders():
     os.makedirs(MODS_ROOT, exist_ok=True)
     os.makedirs(BACKUPS_ROOT, exist_ok=True)
@@ -36,12 +36,10 @@ def load_state() -> Dict:
     try:
         with open(STATE_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
-        # sanity defaults
         data.setdefault("applied_order", [])
         data.setdefault("files", {})
         return data
     except Exception:
-        # corrupted? start fresh but keep file as .bak
         try:
             shutil.copy2(STATE_PATH, STATE_PATH + ".bak")
         except Exception:
@@ -77,7 +75,7 @@ def copy_in(src_file: str, dst_file: str) -> None:
     ensure_parent(dst_file)
     shutil.copy2(src_file, dst_file)
 
-# --- Conflict detection ------------------------------------------------------
+# Conflict detection 
 def preview_conflicts(selected_mod: str, state: Dict) -> Tuple[List[str], List[str]]:
     """
     Returns (conflict_paths, clean_paths) relative to GAME_ROOT.
@@ -96,7 +94,7 @@ def preview_conflicts(selected_mod: str, state: Dict) -> Tuple[List[str], List[s
             clean.append(rel)
     return conflicts, clean
 
-# --- Safe apply --------------------------------------------------------------
+# Safe apply
 def apply_mods_safe():
     """
     Interactive 'safe apply' that checks for conflicts with already-applied mods.
@@ -206,11 +204,11 @@ def apply_mods_safe():
     save_state(state)
     print(f"[DONE] Applied '{selected_mod}'. Files copied: {files_applied}")
 
-# --- Optional: keep your original function name as an alias ------------------
+# apply mods
 def apply_mods():
     return apply_mods_safe()
 
-# --- Unapply / Restore -------------------------------------------------------
+# Unapply / Restore 
 def _norm_rel(rel: str) -> str:
     # normalize separators so keys like "w\\1.txt" and "w/1.txt" match
     return os.path.normpath(rel)
@@ -281,7 +279,7 @@ def _restore_to_previous_or_vanilla(rel: str, idx_limit: int, state: Dict) -> st
             print(f"[DELETE] {rel} (no vanilla backup; mod-created file)")
         # no backup to remove in this branch
 
-    return ""  # vanilla owner
+    return ""  # vanilla 
 
 
 def unapply_last_mod():
@@ -325,7 +323,6 @@ def unapply_mod(mod_name: str):
     idx = state["applied_order"].index(mod_name)
     print(f"Unapplying mod: {mod_name}")
 
-    # only files CURRENTLY owned by this mod need changes
     owned = [rel for rel, owner in state["files"].items() if owner == mod_name]
 
     for rel in owned:
@@ -347,7 +344,7 @@ def restore_vanilla():
 
     all_rels = list(state["files"].keys())
     if not all_rels and not state["applied_order"]:
-        # extra safety: nuke lingering backups if any
+        # nukes lingering backups if any
         try:
             shutil.rmtree(BACKUPS_ROOT)
         except Exception:
@@ -381,7 +378,7 @@ def restore_vanilla():
     state["applied_order"].clear()
     save_state(state)
 
-    # finally, wipe any stragglers and recreate empty backup root
+    # wipe any stragglers and recreate empty backup root
     try:
         shutil.rmtree(BACKUPS_ROOT)
     except Exception:
@@ -393,5 +390,5 @@ def restore_vanilla():
 
     
 
-# --- If you want to test the module directly ----------------------------------
+# If you want to test the module directly 
 # if __name__ == "__main__":  
